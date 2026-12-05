@@ -1,6 +1,7 @@
 """Flask app: one HTML page plus a small read-only JSON API."""
 from __future__ import annotations
 
+import hashlib
 import hmac
 import os
 import re
@@ -15,6 +16,18 @@ from .report import ReportCache, summary
 
 ID_RE = re.compile(r'^[0-9a-f]{32}$')
 TAG_RE = re.compile(r'[^0-9a-f]')
+
+
+def _asset_tag(static_dir: str) -> str:
+    """Short hash of the CSS/JS so browsers fetch fresh copies after every update."""
+    h = hashlib.sha1(__version__.encode())
+    for name in ('app.css', 'app.js'):
+        try:
+            with open(os.path.join(static_dir, name), 'rb') as f:
+                h.update(f.read())
+        except OSError:
+            pass
+    return h.hexdigest()[:10]
 
 
 def create_app(cfg: Config | None = None, client=None) -> Flask:
@@ -59,10 +72,12 @@ def create_app(cfg: Config | None = None, client=None) -> Flask:
     def error(e: Exception, status: int = 502):
         return jsonify({'error': str(e)}), status
 
+    asset_tag = _asset_tag(app.static_folder)
+
     # ------------------------------------------------------------ routes
     @app.get('/')
     def index():
-        return render_template('index.html', version=__version__)
+        return render_template('index.html', version=asset_tag)
 
     @app.get('/api/report')
     def api_report():

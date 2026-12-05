@@ -546,13 +546,13 @@ function viewLibrary(el, r) {
   el.innerHTML = pageHead('Library', 'Every movie and show, and who has seen it') +
     `<div class="toolbar">
       <label class="search"><span class="sr-only">Search</span>${ICON.search}<input type="search" id="lq" placeholder="Search titles…" value="${esc(p.q || '')}" autocomplete="off"><kbd>/</kbd></label>
-      <div class="seg" id="ltype">${[['', 'All'], ['movie', 'Movies'], ['show', 'Shows']].map(([v, l]) => `<button data-v="${v}" class="${(p.type || '') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="tb-row"><div class="seg" id="ltype">${[['', 'All'], ['movie', 'Movies'], ['show', 'Shows']].map(([v, l]) => `<button data-v="${v}" class="${(p.type || '') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
       <select id="lwho" aria-label="Person"><option value="">Everyone</option>${S.users.map(u => `<option value="${u.id}" ${p.who === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select>
       <select id="lstatus" aria-label="Watch state"></select>
       <select id="lgenre" aria-label="Genre"><option value="">All genres</option>${genres.map(g => `<option ${p.genre === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
       <select id="lsort" aria-label="Sort">${sorts.map(([k, [l]]) => `<option value="${k}" ${(p.sort || 'name') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <div class="seg" id="lview"><button data-v="grid" class="${view === 'grid' ? 'on' : ''}" title="Posters" aria-label="Poster view">${ICON.grid}</button><button data-v="table" class="${view === 'table' ? 'on' : ''}" title="Table" aria-label="Table view">${ICON.list}</button></div>
-      <span class="count" id="lcount"></span>
+      <span class="count" id="lcount"></span></div>
     </div><div id="lout"></div>`;
 
   const fillStatus = () => {
@@ -679,9 +679,9 @@ function viewActivity(el, r) {
     `<div class="toolbar">
       <div class="person-chips" id="awho"><button class="pchip ${!p.who ? 'on' : ''}" data-v="" style="padding-left:11px">Everyone</button>
         ${S.users.map(u => `<button class="pchip ${p.who === u.id ? 'on' : ''}" data-v="${u.id}">${avatar(u, 22)}${esc(u.name)}</button>`).join('')}</div>
-      <div class="seg" id="akind">${[['', 'All'], ['movie', 'Movies'], ['episode', 'Episodes']].map(([v, l]) => `<button data-v="${v}" class="${(p.kind || '') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="tb-row"><div class="seg" id="akind">${[['', 'All'], ['movie', 'Movies'], ['episode', 'Episodes']].map(([v, l]) => `<button data-v="${v}" class="${(p.kind || '') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="seg" id="arange">${[['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['all', 'All']].map(([v, l]) => `<button data-v="${v}" class="${range === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <label class="row muted" style="gap:6px;cursor:pointer;font-size:13px"><input type="checkbox" id="ashort" ${hideShort ? '' : 'checked'}> Show &lt;2 min peeks</label>
+      <label class="row muted" style="gap:6px;cursor:pointer;font-size:13px"><input type="checkbox" id="ashort" ${hideShort ? '' : 'checked'}> Show &lt;2 min peeks</label></div>
     </div>` +
     (groups.length ? groups.map(g => `<div class="day"><div class="day-head"><h3>${esc(dayLabel(g.k))}</h3><span>${fmtDur(dayTotals[g.k])}</span></div>
       ${g.rows.map(eventRow).join('')}</div>`).join('') : empty('No plays in this range')) +

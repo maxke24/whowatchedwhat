@@ -116,7 +116,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .icon-btn { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); background: transparent; border-radius: 8px; cursor: pointer; color: var(--text-2); }
 .icon-btn:hover { color: var(--text); border-color: var(--line-strong); }
 
-.main { min-width: 0; outline: none; }
+.main { min-width: 0; outline: none; overflow-x: clip; }
 .view { max-width: 1440px; margin: 0 auto; padding: 28px 32px 64px; }
 .tabbar { display: none; }
 
@@ -252,6 +252,8 @@ kbd { font: 600 11px var(--font); padding: 1px 6px; border-radius: 5px; border: 
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.primary:hover { filter: brightness(1.08); }
 .person-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Desktop: the row's controls flow inline in the toolbar. Phone: one swipeable row. */
+.tb-row { display: contents; }
 .pchip { display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px 3px 3px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; color: var(--text-2); font-weight: 500; }
 .pchip .av { --s: 22px; }
 .pchip:hover { color: var(--text); }
@@ -414,7 +416,9 @@ table.data { width: 100%; border-collapse: separate; border-spacing: 0; }
 .error { padding: 18px 20px; border: 1px solid var(--bad); border-radius: var(--radius); color: var(--text); background: color-mix(in srgb, var(--bad) 10%, transparent); }
 .skel { background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: var(--radius); }
 @keyframes shimmer { to { background-position: -200% 0; } }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+/* A table ignores width:1px and lays out at full width, widening the page on phones. */
+table.sr-only, table.data.sr-only { display: block; width: 1px; }
 .mt8 { margin-top: 8px; } .mt16 { margin-top: 16px; }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
@@ -443,7 +447,7 @@ table.data { width: 100%; border-collapse: separate; border-spacing: 0; }
   .figures .tile:nth-child(odd) { padding-right: 16px; }
   .figures .tile:nth-child(-n+2) { border-top: 0; padding-top: 0; }
   .grid-posters { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 16px 12px; }
-  .cols-3, .clean-sum { grid-template-columns: 1fr; }
+  .cols-3 { grid-template-columns: 1fr; }
   .tile .value { font-size: 38px; }
   .hero .facts { margin-left: 0; gap: 18px; }
   .ev { grid-template-columns: 30px 36px 1fr auto; }
@@ -451,7 +455,24 @@ table.data { width: 100%; border-collapse: separate; border-spacing: 0; }
   .crow { grid-template-columns: 40px 1fr auto; }
   .crow .who { display: none; }
   .bars-x span:nth-child(even) { visibility: hidden; }
-  .toolbar { top: 0; }
+  .toolbar { top: 0; gap: 8px; padding: 10px 0; }
+  .search { flex-basis: 100%; max-width: none; }
+  .search kbd { display: none; }
+  .search input[type=search] { padding-right: 12px; }
+  .tb-row, .toolbar .person-chips {
+    display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; width: calc(100% + 16px); margin-right: -16px; padding-right: 16px;
+    overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  .tb-row::-webkit-scrollbar, .toolbar .person-chips::-webkit-scrollbar { display: none; }
+  .tb-row > *, .person-chips > * { flex: none; }
+  .tb-row label { white-space: nowrap; }
+  .toolbar .count { padding-left: 4px; }
+  .section-head { flex-wrap: wrap; row-gap: 4px; }
+  .clean-sum { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .clean-sum .tile { padding: 12px; display: flex; flex-direction: column; }
+  .clean-sum .tile .label { font-size: 12px; line-height: 1.3; flex: 1; align-items: flex-start; }
+  .clean-sum .tile .value { font-size: 28px; margin-top: 8px; }
+  .clean-sum .tile .foot { font-size: 12px; margin-top: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
