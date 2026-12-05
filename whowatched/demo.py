@@ -192,21 +192,33 @@ class DemoJellyfin:
 
 
 def _poster_svg(title: str, hue: int, backdrop: bool) -> str:
+    """Flat, two-ink 'screen print' placeholder: paper ground, one shape, title at the top."""
     w, h = (1600, 900) if backdrop else (400, 600)
-    words, lines, line = title.upper().split(), [], ''
+    ink, paper = f'hsl({hue},55%,42%)', f'hsl({(hue + 25) % 360},30%,86%)'
+    deep = f'hsl({hue},45%,20%)'
+    motif = sum(map(ord, title)) % 3
+    if motif == 0:    # sun over a horizon
+        shape = (f'<circle cx="{w * .62}" cy="{h * .62}" r="{w * .3}" fill="{ink}"/>'
+                 f'<rect y="{h * .7}" width="{w}" height="{h * .3}" fill="{deep}"/>')
+    elif motif == 1:  # stacked bands
+        shape = ''.join(f'<rect y="{h * (.46 + i * .11)}" width="{w}" height="{h * .07}" fill="{ink}" '
+                        f'opacity="{1 - i * .2:.1f}"/>' for i in range(5))
+    else:             # a door of light
+        shape = (f'<rect width="{w}" height="{h}" fill="{deep}"/>'
+                 f'<rect x="{w * .3}" y="{h * .38}" width="{w * .4}" height="{h * .62}" rx="{w * .2}" fill="{paper}"/>'
+                 f'<rect x="{w * .3}" y="{h * .38}" width="{w * .4}" height="{h * .62}" rx="{w * .2}" fill="{ink}" opacity=".35"/>')
+    words, lines, line = title.split(), [], ''
     for word in words:
-        if len(line) + len(word) > 13 and line:
+        if len(line) + len(word) > 11 and line:
             lines.append(line)
             line = word
         else:
             line = f'{line} {word}'.strip()
     lines.append(line)
+    fg = paper if motif == 2 else deep
     text = '' if backdrop else ''.join(
-        f'<text x="28" y="{420 + i * 40}" font-size="34" font-weight="800" fill="#fff" '
-        f'font-family="system-ui,sans-serif" letter-spacing="1">{escape(l)}</text>' for i, l in enumerate(lines))
+        f'<text x="26" y="{66 + i * 46}" font-size="44" font-weight="700" fill="{fg}" '
+        f'font-family="Arial Narrow,Roboto Condensed,DejaVu Sans Condensed,sans-serif" font-stretch="condensed" '
+        f'letter-spacing="-1">{escape(l)}</text>' for i, l in enumerate(lines))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">'
-            f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
-            f'<stop offset="0" stop-color="hsl({hue},70%,58%)"/><stop offset="1" stop-color="hsl({(hue + 40) % 360},65%,22%)"/>'
-            f'</linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/>'
-            f'<circle cx="{w * .78}" cy="{h * .25}" r="{w * .22}" fill="#fff" opacity=".12"/>'
-            f'<circle cx="{w * .2}" cy="{h * .1}" r="{w * .09}" fill="#fff" opacity=".1"/>{text}</svg>')
+            f'<rect width="100%" height="100%" fill="{paper}"/>{shape}{text}</svg>')

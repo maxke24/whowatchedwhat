@@ -297,6 +297,32 @@ function hbars(rows, color) {
     <span class="num muted">${esc(r.text)}</span></div>`).join('');
 }
 
+function relLong(d) {
+  const s = (Date.now() - new Date(d)) / 1000;
+  if (s < 90) return 'just now';
+  if (s < 3600) return `${Math.round(s / 60)} minutes ago`;
+  if (s < 2 * 3600) return 'an hour ago';
+  return rel(d);
+}
+// the page answers its own name: "Charlie watched The Archivists 5 minutes ago."
+function lede(recent) {
+  const people = `${plural(S.users.length, 'person', 'people')}, ${plural(S.data.items.length, 'title')}`;
+  if (!recent.length) return `<section class="lede"><div><p class="lede-empty">Nobody has watched anything yet.</p>
+    <p class="lede-after">${people}. Plays show up here as soon as someone presses play in Jellyfin.</p></div></section>`;
+  const h = recent[0], u = S.userById[h.user];
+  const live = Date.now() - (h.ts + h.seconds * 1000) < 10 * 60000;
+  const title = h.it ? `<a href="${titleHref(h.it.id)}">${esc(h.title)}</a>` : `<b>${esc(h.title)}</b>`;
+  const ep = h.episode ? `<span class="lede-ep">${esc(h.episode)}</span>` : '';
+  const verb = live ? 'is watching' : 'watched';
+  const when = live ? '' : ` ${esc(relLong(h.d))}`;
+  const before = recent.slice(1, 3).map(x => `<b>${esc(S.userById[x.user].name)}</b> watched ${esc(x.title)}`);
+  return `<section class="lede"><div>
+      <p class="lede-line"><b class="who-name" style="${pc(u)}">${esc(u.name)}</b> ${verb} ${title}${when}.${ep}</p>
+      <p class="lede-after">${before.length ? `Before that, ${before.join(before.length > 1 ? ' and ' : '')}.` : ''}
+        ${people}${S.history.length ? `, ${plural(S.history.length, 'play')} since ${fmtDate(S.history.at(-1)?.d, true)}` : ''}.</p></div>
+    ${h.it ? `<a href="${titleHref(h.it.id)}" aria-hidden="true" tabindex="-1">${poster(h.it, 400)}</a>` : ''}</section>`;
+}
+
 // ------------------------------------------------------------------ view: overview
 function viewOverview(el) {
   const d = S.data, now = Date.now();
@@ -321,23 +347,23 @@ function viewOverview(el) {
   for (const h of S.history) if (h.ts > now - 30 * DAY && h.it) per[h.top] = (per[h.top] || 0) + h.seconds;
   const top = Object.entries(per).sort((a, b) => b[1] - a[1]).slice(0, 8);
 
-  el.innerHTML = pageHead('Overview', `${d.items.length} titles · ${S.users.length} people · ${S.history.length ? `${plural(S.history.length, 'play session')} since ${fmtDate(S.history.at(-1)?.d, true)}` : 'no play history'}`) +
-    `<div class="tiles">
-      <div class="card tile"><div class="label">Watch time · 30 days</div>
-        <div class="value">${fmtHours(t30)}<small>h</small></div>
-        <div class="foot">${delta == null ? 'no earlier data' : `<span class="${delta >= 0 ? 'delta-up' : 'delta-down'}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}%</span> vs previous 30 days`}</div></div>
-      <div class="card tile"><div class="label">Watching this week</div>
-        <div class="value">${active7.length}<small>/${S.users.length}</small></div>
-        <div class="foot row" style="gap:8px"><span class="av-row">${active7.map(u => avatar(u, 22, `title="${esc(u.name)}"`)).join('')}</span>${active7.length ? '' : 'nobody yet'}</div></div>
-      <div class="card tile"><div class="label">Library</div>
-        <div class="value">${d.items.length}<small> titles</small></div>
-        <div class="foot">${plural(movies, 'movie')} · ${plural(d.items.length - movies, 'show')}${S.feat.sizes ? ' · ' + fmtSize(libSize) : ''}</div></div>
-      <a class="card tile" href="#/cleanup" style="text-decoration:none"><div class="label">Never started</div>
-        <div class="value">${untouched.length}<small> titles</small></div>
-        <div class="foot">${S.feat.sizes ? fmtSize(sum(untouched.map(i => i.size || 0))) + ' ' : ''}nobody has touched →</div></a>
+  el.innerHTML = lede(recent) +
+    `<div class="tiles figures">
+      <div class="tile"><div class="value">${fmtHours(t30)}<small>h</small></div>
+        <div class="label">watched in the last 30 days</div>
+        <div class="foot">${delta == null ? 'No earlier data to compare' : `<span class="${delta >= 0 ? 'delta-up' : 'delta-down'}">${delta >= 0 ? 'Up' : 'Down'} ${Math.abs(delta)}%</span> on the 30 days before`}</div></div>
+      <div class="tile"><div class="value">${active7.length}<small>of ${S.users.length}</small></div>
+        <div class="label">people watched this week</div>
+        <div class="foot row" style="gap:8px"><span class="av-row">${active7.map(u => avatar(u, 22, `title="${esc(u.name)}"`)).join('')}</span>${active7.length ? '' : 'Nobody yet'}</div></div>
+      <div class="tile"><div class="value">${d.items.length}<small>titles</small></div>
+        <div class="label">in the library</div>
+        <div class="foot">${plural(movies, 'movie')}, ${plural(d.items.length - movies, 'show')}${S.feat.sizes ? ', ' + fmtSize(libSize) : ''}</div></div>
+      <a class="tile" href="#/cleanup"><div class="value">${untouched.length}<small>titles</small></div>
+        <div class="label">nobody has started</div>
+        <div class="foot">${S.feat.sizes ? fmtSize(sum(untouched.map(i => i.size || 0))) + ' you could free up' : 'See cleanup'}</div></a>
     </div>
 
-    <div class="section"><div class="section-head"><h2>Recently watched</h2><a class="link" href="#/activity">All activity →</a></div>
+    <div class="section"><div class="section-head"><h2>Recently watched</h2><a class="link" href="#/activity">All activity</a></div>
       ${recent.length ? `<div class="strip">${recent.map(h => {
         const u = S.userById[h.user];
         const href = h.it ? `href="${titleHref(h.it.id)}"` : '';
@@ -352,7 +378,7 @@ function viewOverview(el) {
     <div class="section cols-2" id="ovHist">
       <div class="card card-pad"><div class="section-head"><h2>Watch time per day</h2><span class="muted" style="font-size:12.5px">last 30 days · hours</span></div>
         ${stackedChart(dailySeries(30), S.users)}</div>
-      <div class="card card-pad"><div class="section-head"><h2>Most watched · 30 days</h2></div>
+      <div class="card card-pad"><div class="section-head"><h2>Most watched</h2><span class="muted" style="font-size:12.5px">last 30 days</span></div>
         ${top.length ? top.map(([id, sec]) => {
           const it = S.idx[id], max = top[0][1];
           return `<a class="hbar" href="${titleHref(id)}" style="text-decoration:none;grid-template-columns:28px 1fr auto">
@@ -440,12 +466,12 @@ function viewPeople(el, r) {
       <div class="card card-pad"><div class="section-head"><h2>Devices</h2></div>${hbars(topD, color)}</div>
     </div>
 
-    ${partSorted.length ? `<div class="section"><div class="section-head"><h2>In progress</h2><a class="link" href="#/library?who=${u.id}&status=progress">See all →</a></div>
+    ${partSorted.length ? `<div class="section"><div class="section-head"><h2>In progress</h2><a class="link" href="#/library?who=${u.id}&status=progress">See all</a></div>
       <div class="grid-posters">${partSorted.slice(0, 12).map(i => posterCard(i, u)).join('')}</div></div>` : ''}
-    <div class="section"><div class="section-head"><h2>Finished</h2><a class="link" href="#/library?who=${u.id}&status=done">See all →</a></div>
+    <div class="section"><div class="section-head"><h2>Finished</h2><a class="link" href="#/library?who=${u.id}&status=done">See all</a></div>
       ${finSorted.length ? `<div class="grid-posters">${finSorted.slice(0, 18).map(i => posterCard(i, u)).join('')}</div>` : empty('Nothing finished yet')}</div>
 
-    <div class="section" id="pAct"><div class="section-head"><h2>Recent activity</h2><a class="link" href="#/activity?who=${u.id}">Full history →</a></div>
+    <div class="section" id="pAct"><div class="section-head"><h2>Recent activity</h2><a class="link" href="#/activity?who=${u.id}">Full history</a></div>
       <div class="card" style="padding:6px 10px">${s.mine.slice(0, 10).map(eventRow).join('') || empty('No plays recorded')}</div></div>`;
 
   if (!S.feat.history) { $('#pHist').innerHTML = `<div style="grid-column:1/-1">${historyNote()}</div>`; $('#pAct').remove(); }
@@ -688,7 +714,7 @@ function viewCleanup(el, r) {
     <div class="note mt16">${ICON.info}<span>This page only makes suggestions and never deletes anything. Remove titles in Jellyfin or in whatever manages your library (Radarr, Sonarr, Maintainerr, …).</span></div>` +
     groups.map(([k, t, desc, list]) => `<div class="section" id="c-${k}"><div class="section-head"><div><h2>${t}</h2><div class="muted" style="font-size:13px">${desc}</div></div>
       <span class="muted num">${sizeOrCount(list)}</span></div>
-      ${list.length ? `<div class="card">${[...list].sort(S.feat.sizes ? by(i => i.size || 0, -1) : by(i => i.added || '')).map(row).join('')}</div>` : `<div class="card">${empty('Nothing here — nice')}</div>`}</div>`).join('');
+      ${list.length ? `<div class="card">${[...list].sort(S.feat.sizes ? by(i => i.size || 0, -1) : by(i => i.added || '')).map(row).join('')}</div>` : `<div class="card">${empty('Nothing to clean up here')}</div>`}</div>`).join('');
   segHandler('#cdays', v => setParams({ days: v === '60' ? '' : v }, true));
   $$('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.dataset.jump).scrollIntoView({ behavior: 'smooth' }); });
 }
@@ -791,7 +817,7 @@ function setTheme(t) {
   document.documentElement.dataset.theme = t;
   localStorage.setItem('ww-theme', t);
   $('#themeBtn').innerHTML = t === 'light' ? ICON.moon : ICON.sun;
-  $('meta[name=theme-color]').content = t === 'light' ? '#f4f5f8' : '#0e1015';
+  $('meta[name=theme-color]').content = t === 'light' ? '#e3e8ee' : '#142030';
 }
 
 // event delegation for clickable rows that aren't anchors
