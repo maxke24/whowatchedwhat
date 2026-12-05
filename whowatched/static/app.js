@@ -315,10 +315,20 @@ function lede(recent) {
   const ep = h.episode ? `<span class="lede-ep">${esc(h.episode)}</span>` : '';
   const verb = live ? 'is watching' : 'watched';
   const when = live ? '' : ` ${esc(relLong(h.d))}`;
-  const before = recent.slice(1, 3).map(x => `<b>${esc(S.userById[x.user].name)}</b> watched ${esc(x.title)}`);
+  // "Zus watched A and B" rather than repeating the name
+  const before = [];
+  for (const x of recent.slice(1, 3)) {
+    const prev = before.at(-1);
+    if (prev && prev.user === x.user) prev.titles.push(x.title);
+    else before.push({ user: x.user, titles: [x.title] });
+  }
+  const beforeText = before.map(g => `<b>${esc(S.userById[g.user].name)}</b> watched ${g.titles.map(esc).join(' and ')}`);
+  // long names or titles step the headline down so it stays a few lines tall
+  const len = u.name.length + h.title.length;
+  const size = len > 44 ? ' xl' : len > 28 ? ' l' : '';
   return `<section class="lede"><div>
-      <p class="lede-line"><b class="who-name" style="${pc(u)}">${esc(u.name)}</b> ${verb} ${title}${when}.${ep}</p>
-      <p class="lede-after">${before.length ? `Before that, ${before.join(before.length > 1 ? ' and ' : '')}.` : ''}
+      <p class="lede-line${size}"><b class="who-name" style="${pc(u)}">${esc(u.name)}</b> ${verb} ${title}${when}.${ep}</p>
+      <p class="lede-after">${beforeText.length ? `Before that, ${beforeText.join(' and ')}.` : ''}
         ${people}${S.history.length ? `, ${plural(S.history.length, 'play')} since ${fmtDate(S.history.at(-1)?.d, true)}` : ''}.</p></div>
     ${h.it ? `<a href="${titleHref(h.it.id)}" aria-hidden="true" tabindex="-1">${poster(h.it, 400)}</a>` : ''}</section>`;
 }
