@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "whowatchedwhat"
+dynamic = ["version"]
+description = "See who in your household watched what on Jellyfin: progress, history, and cleanup suggestions."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["flask>=2.3"]
+classifiers = [
+  "Framework :: Flask",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Video",
+]
+
+[project.optional-dependencies]
+server = ["gunicorn>=21"]
+dev = ["pytest>=7"]
+
+[project.scripts]
+whowatched = "whowatched.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "whowatched.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["whowatched*"]
+
+[tool.setuptools.package-data]
+whowatched = ["templates/*.html", "static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,17 @@
+services:
+  whowatched:
+    build: .
+    # once published to a registry you can use `image:` instead of `build:`
+    container_name: whowatched
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    env_file: .env
+    volumes:
+      - whowatched-cache:/cache
+      # Optional: mount your media read-only to show sizes on disk, and set
+      # WW_PATH_MAP=/media=/media (Jellyfin's path = path inside this container).
+      # - /path/to/media:/media:ro
+
+volumes:
+  whowatched-cache:
